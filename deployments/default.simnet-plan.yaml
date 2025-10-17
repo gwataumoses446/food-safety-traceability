@@ -65,6 +65,11 @@ plan:
             path: contracts/product-registry.clar
             clarity-version: 3
         - emulated-contract-publish:
+            contract-name: quality-alerts
+            emulated-sender: ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
+            path: contracts/quality-alerts.clar
+            clarity-version: 3
+        - emulated-contract-publish:
             contract-name: supply-chain-tracker
             emulated-sender: ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
             path: contracts/supply-chain-tracker.clar

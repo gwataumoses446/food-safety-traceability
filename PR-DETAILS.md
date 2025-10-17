@@ -1,8 +1,8 @@
-# Food Safety Traceability Smart Contracts
+# Quality Alerts System Enhancement
 
 ## Overview
 
-This pull request introduces comprehensive smart contracts for a blockchain-based food safety traceability system. The implementation provides complete transparency and immutable record-keeping for food products throughout the entire supply chain.
+This pull request introduces an independent Quality Alerts smart contract that enhances the existing food safety traceability system with comprehensive automated monitoring and alert management. The new system provides real-time detection and notification of quality violations, temperature breaches, expiry warnings, and compliance issues.
 
 ## ✨ Key Features Implemented
 
@@ -22,10 +22,18 @@ This pull request introduces comprehensive smart contracts for a blockchain-base
 - **Quality Incidents**: Incident reporting and resolution system
 - **Status Updates**: Real-time updates on product movement and delivery status
 
+### 🚨 Quality Alerts Contract (`quality-alerts.clar`) - **NEW FEATURE**
+- **Alert Management**: Comprehensive alerting system for food safety monitoring
+- **Threshold Configuration**: Customizable alert thresholds for different product categories
+- **Notification System**: Subscriber-based alert distribution with priority filtering
+- **Dashboard Analytics**: Real-time alert statistics and monitoring metrics
+- **Escalation Management**: Automated priority-based alert escalation system
+- **Auto-Generation**: Intelligent temperature and quality violation detection
+
 ## 🔧 Technical Implementation
 
 ### Data Structures
-- **407 lines** of production-ready Clarity code across two contracts
+- **Over 1000 lines** of production-ready Clarity code across three contracts
 - Comprehensive error handling with descriptive error codes
 - Optimized data maps for efficient blockchain storage
 - Role-based access control throughout the system
@@ -33,8 +41,11 @@ This pull request introduces comprehensive smart contracts for a blockchain-base
 ### Smart Contract Features
 - **Product Registry**: 17 public functions, 14 read-only functions
 - **Supply Chain Tracker**: 12 public functions, 12 read-only functions
+- **Quality Alerts** (NEW): 10 public functions, 13 read-only functions
 - Full parameter validation and input sanitization
 - Event-driven architecture for supply chain updates
+- Automated alert generation and escalation system
+- Real-time dashboard analytics and monitoring
 - Immutable audit trails for regulatory compliance
 
 ### Security & Validation
