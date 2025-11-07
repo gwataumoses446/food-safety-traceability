@@ -53,7 +53,7 @@
     estimated-arrival: uint,
     actual-arrival: (optional uint),
     notes: (string-ascii 200),
-    signature: (string-ascii 100)
+    signature: (string-ascii 100),
   }
 )
 
@@ -68,7 +68,7 @@
     manager: principal,
     contact-info: (string-ascii 100),
     certification: (string-ascii 100),
-    created-at: uint
+    created-at: uint,
   }
 )
 
@@ -82,7 +82,7 @@
     contact-info: (string-ascii 100),
     authorized-by: principal,
     authorized-at: uint,
-    active: bool
+    active: bool,
   }
 )
 
@@ -95,13 +95,16 @@
     last-movement: uint,
     status: uint,
     last-updated: uint,
-    next-destination: (optional uint)
+    next-destination: (optional uint),
   }
 )
 
 ;; Temperature Monitoring
 (define-map temperature-logs
-  { product-id: uint, log-id: uint }
+  {
+    product-id: uint,
+    log-id: uint,
+  }
   {
     temperature: int,
     humidity: uint,
@@ -109,7 +112,7 @@
     recorded-by: principal,
     location: uint,
     sensor-id: (string-ascii 50),
-    alert-triggered: bool
+    alert-triggered: bool,
   }
 )
 
@@ -127,7 +130,7 @@
     reported-by: principal,
     reported-at: uint,
     resolved: bool,
-    resolution-notes: (optional (string-ascii 200))
+    resolution-notes: (optional (string-ascii 200)),
   }
 )
 
@@ -150,8 +153,10 @@
 
 ;; Validate movement status
 (define-private (is-valid-movement-status (status uint))
-  (and (>= status STATUS_PICKED_UP)
-       (<= status STATUS_LOST))
+  (and
+    (>= status STATUS_PICKED_UP)
+    (<= status STATUS_LOST)
+  )
 )
 
 ;; Check if location exists
@@ -165,13 +170,16 @@
 )
 
 ;; Validate temperature range
-(define-private (is-valid-temperature (temp int) (product-category (string-ascii 50)))
+(define-private (is-valid-temperature
+    (temp int)
+    (product-category (string-ascii 50))
+  )
   (if (is-eq product-category "frozen")
-      (and (>= temp MIN_TEMP_FROZEN) (<= temp MAX_TEMP_FROZEN))
-      (if (is-eq product-category "chilled")
-          (and (>= temp MIN_TEMP_CHILLED) (<= temp MAX_TEMP_CHILLED))
-          (and (>= temp MIN_TEMP_AMBIENT) (<= temp MAX_TEMP_AMBIENT))
-      )
+    (and (>= temp MIN_TEMP_FROZEN) (<= temp MAX_TEMP_FROZEN))
+    (if (is-eq product-category "chilled")
+      (and (>= temp MIN_TEMP_CHILLED) (<= temp MAX_TEMP_CHILLED))
+      (and (>= temp MIN_TEMP_AMBIENT) (<= temp MAX_TEMP_AMBIENT))
+    )
   )
 )
 
@@ -199,8 +207,7 @@
     (contact-info (string-ascii 100))
     (certification (string-ascii 100))
   )
-  (let
-    (
+  (let (
       (location-id (var-get next-location-id))
       (current-time (get-current-timestamp))
     )
@@ -208,21 +215,18 @@
       (asserts! (> (len name) u0) ERR_INVALID_INPUT)
       (asserts! (> (len address) u0) ERR_INVALID_INPUT)
       (asserts! (> (len location-type) u0) ERR_INVALID_INPUT)
-      
-      (map-set locations
-        { location-id: location-id }
-        {
-          name: name,
-          address: address,
-          location-type: location-type,
-          coordinates: coordinates,
-          manager: tx-sender,
-          contact-info: contact-info,
-          certification: certification,
-          created-at: current-time
-        }
-      )
-      
+
+      (map-set locations { location-id: location-id } {
+        name: name,
+        address: address,
+        location-type: location-type,
+        coordinates: coordinates,
+        manager: tx-sender,
+        contact-info: contact-info,
+        certification: certification,
+        created-at: current-time,
+      })
+
       (var-set next-location-id (+ location-id u1))
       (ok location-id)
     )
@@ -237,28 +241,22 @@
     (certification (string-ascii 100))
     (contact-info (string-ascii 100))
   )
-  (let
-    (
-      (current-time (get-current-timestamp))
-    )
+  (let ((current-time (get-current-timestamp)))
     (begin
       (asserts! (is-contract-owner) ERR_UNAUTHORIZED)
       (asserts! (> (len company-name) u0) ERR_INVALID_INPUT)
       (asserts! (> (len handler-type) u0) ERR_INVALID_INPUT)
-      
-      (map-set authorized-handlers
-        { handler: handler }
-        {
-          company-name: company-name,
-          handler-type: handler-type,
-          certification: certification,
-          contact-info: contact-info,
-          authorized-by: tx-sender,
-          authorized-at: current-time,
-          active: true
-        }
-      )
-      
+
+      (map-set authorized-handlers { handler: handler } {
+        company-name: company-name,
+        handler-type: handler-type,
+        certification: certification,
+        contact-info: contact-info,
+        authorized-by: tx-sender,
+        authorized-at: current-time,
+        active: true,
+      })
+
       (var-set total-handlers (+ (var-get total-handlers) u1))
       (ok true)
     )
@@ -271,12 +269,11 @@
     (asserts! (is-contract-owner) ERR_UNAUTHORIZED)
     (match (map-get? authorized-handlers { handler: handler })
       handler-info (begin
-                     (map-set authorized-handlers
-                       { handler: handler }
-                       (merge handler-info { active: false })
-                     )
-                     (ok true)
-                   )
+        (map-set authorized-handlers { handler: handler }
+          (merge handler-info { active: false })
+        )
+        (ok true)
+      )
       ERR_HANDLER_NOT_AUTHORIZED
     )
   )
@@ -294,8 +291,7 @@
     (estimated-arrival uint)
     (notes (string-ascii 200))
   )
-  (let
-    (
+  (let (
       (movement-id (var-get next-movement-id))
       (current-time (get-current-timestamp))
     )
@@ -305,40 +301,34 @@
       (asserts! (location-exists to-location) ERR_LOCATION_NOT_FOUND)
       (asserts! (> (len movement-type) u0) ERR_INVALID_INPUT)
       (asserts! (< current-time estimated-arrival) ERR_INVALID_INPUT)
-      
-      (map-set supply-chain-movements
-        { movement-id: movement-id }
-        {
-          product-id: product-id,
-          handler: tx-sender,
-          from-location: from-location,
-          to-location: to-location,
-          movement-type: movement-type,
-          status: STATUS_PICKED_UP,
-          timestamp: current-time,
-          temperature: temperature,
-          humidity: humidity,
-          vehicle-id: vehicle-id,
-          estimated-arrival: estimated-arrival,
-          actual-arrival: none,
-          notes: notes,
-          signature: ""
-        }
-      )
-      
+
+      (map-set supply-chain-movements { movement-id: movement-id } {
+        product-id: product-id,
+        handler: tx-sender,
+        from-location: from-location,
+        to-location: to-location,
+        movement-type: movement-type,
+        status: STATUS_PICKED_UP,
+        timestamp: current-time,
+        temperature: temperature,
+        humidity: humidity,
+        vehicle-id: vehicle-id,
+        estimated-arrival: estimated-arrival,
+        actual-arrival: none,
+        notes: notes,
+        signature: "",
+      })
+
       ;; Update product current status
-      (map-set product-current-status
-        { product-id: product-id }
-        {
-          current-location: from-location,
-          current-handler: tx-sender,
-          last-movement: movement-id,
-          status: STATUS_PICKED_UP,
-          last-updated: current-time,
-          next-destination: (some to-location)
-        }
-      )
-      
+      (map-set product-current-status { product-id: product-id } {
+        current-location: from-location,
+        current-handler: tx-sender,
+        last-movement: movement-id,
+        status: STATUS_PICKED_UP,
+        last-updated: current-time,
+        next-destination: (some to-location),
+      })
+
       (var-set next-movement-id (+ movement-id u1))
       (var-set total-movements (+ (var-get total-movements) u1))
       (ok movement-id)
@@ -352,50 +342,43 @@
     (new-status uint)
     (signature (string-ascii 100))
   )
-  (let
-    (
-      (current-time (get-current-timestamp))
-    )
+  (let ((current-time (get-current-timestamp)))
     (begin
       (asserts! (movement-exists movement-id) ERR_MOVEMENT_NOT_FOUND)
       (asserts! (is-valid-movement-status new-status) ERR_INVALID_STATUS)
-      
+
       (match (map-get? supply-chain-movements { movement-id: movement-id })
         movement-data (begin
-                        (asserts! (is-eq (get handler movement-data) tx-sender) ERR_UNAUTHORIZED)
-                        
-                        (map-set supply-chain-movements
-                          { movement-id: movement-id }
-                          (merge movement-data 
-                            { 
-                              status: new-status,
-                              signature: signature,
-                              actual-arrival: (if (is-eq new-status STATUS_DELIVERED)
-                                                  (some current-time)
-                                                  (get actual-arrival movement-data)
-                                              )
-                            }
-                          )
-                        )
-                        
-                        ;; Update product status if delivered
-                        (if (is-eq new-status STATUS_DELIVERED)
-                            (map-set product-current-status
-                              { product-id: (get product-id movement-data) }
-                              {
-                                current-location: (get to-location movement-data),
-                                current-handler: tx-sender,
-                                last-movement: movement-id,
-                                status: new-status,
-                                last-updated: current-time,
-                                next-destination: none
-                              }
-                            )
-                            true
-                        )
-                        
-                        (ok true)
-                      )
+          (asserts! (is-eq (get handler movement-data) tx-sender)
+            ERR_UNAUTHORIZED
+          )
+
+          (map-set supply-chain-movements { movement-id: movement-id }
+            (merge movement-data {
+              status: new-status,
+              signature: signature,
+              actual-arrival: (if (is-eq new-status STATUS_DELIVERED)
+                (some current-time)
+                (get actual-arrival movement-data)
+              ),
+            })
+          )
+
+          ;; Update product status if delivered
+          (if (is-eq new-status STATUS_DELIVERED)
+            (map-set product-current-status { product-id: (get product-id movement-data) } {
+              current-location: (get to-location movement-data),
+              current-handler: tx-sender,
+              last-movement: movement-id,
+              status: new-status,
+              last-updated: current-time,
+              next-destination: none,
+            })
+            true
+          )
+
+          (ok true)
+        )
         ERR_MOVEMENT_NOT_FOUND
       )
     )
@@ -410,8 +393,7 @@
     (location uint)
     (sensor-id (string-ascii 50))
   )
-  (let
-    (
+  (let (
       (log-id (var-get next-log-id))
       (current-time (get-current-timestamp))
       (alert-needed (not (is-valid-temperature temperature "ambient")))
@@ -419,20 +401,20 @@
     (begin
       (asserts! (is-authorized-handler tx-sender) ERR_HANDLER_NOT_AUTHORIZED)
       (asserts! (location-exists location) ERR_LOCATION_NOT_FOUND)
-      
-      (map-set temperature-logs
-        { product-id: product-id, log-id: log-id }
-        {
-          temperature: temperature,
-          humidity: humidity,
-          recorded-at: current-time,
-          recorded-by: tx-sender,
-          location: location,
-          sensor-id: sensor-id,
-          alert-triggered: alert-needed
-        }
-      )
-      
+
+      (map-set temperature-logs {
+        product-id: product-id,
+        log-id: log-id,
+      } {
+        temperature: temperature,
+        humidity: humidity,
+        recorded-at: current-time,
+        recorded-by: tx-sender,
+        location: location,
+        sensor-id: sensor-id,
+        alert-triggered: alert-needed,
+      })
+
       (var-set next-log-id (+ log-id u1))
       (ok log-id)
     )
@@ -447,8 +429,7 @@
     (description (string-ascii 300))
     (severity uint)
   )
-  (let
-    (
+  (let (
       (incident-id (var-get next-incident-id))
       (current-time (get-current-timestamp))
     )
@@ -457,22 +438,19 @@
       (asserts! (> (len incident-type) u0) ERR_INVALID_INPUT)
       (asserts! (> (len description) u0) ERR_INVALID_INPUT)
       (asserts! (and (>= severity u1) (<= severity u5)) ERR_INVALID_INPUT)
-      
-      (map-set quality-incidents
-        { incident-id: incident-id }
-        {
-          product-id: product-id,
-          movement-id: movement-id,
-          incident-type: incident-type,
-          description: description,
-          severity: severity,
-          reported-by: tx-sender,
-          reported-at: current-time,
-          resolved: false,
-          resolution-notes: none
-        }
-      )
-      
+
+      (map-set quality-incidents { incident-id: incident-id } {
+        product-id: product-id,
+        movement-id: movement-id,
+        incident-type: incident-type,
+        description: description,
+        severity: severity,
+        reported-by: tx-sender,
+        reported-at: current-time,
+        resolved: false,
+        resolution-notes: none,
+      })
+
       (var-set next-incident-id (+ incident-id u1))
       (ok incident-id)
     )
@@ -486,20 +464,17 @@
   )
   (begin
     (asserts! (is-contract-owner) ERR_UNAUTHORIZED)
-    
+
     (match (map-get? quality-incidents { incident-id: incident-id })
       incident-data (begin
-                      (map-set quality-incidents
-                        { incident-id: incident-id }
-                        (merge incident-data 
-                          { 
-                            resolved: true,
-                            resolution-notes: (some resolution-notes)
-                          }
-                        )
-                      )
-                      (ok true)
-                    )
+        (map-set quality-incidents { incident-id: incident-id }
+          (merge incident-data {
+            resolved: true,
+            resolution-notes: (some resolution-notes),
+          })
+        )
+        (ok true)
+      )
       ERR_INVALID_INPUT
     )
   )
@@ -528,8 +503,14 @@
 )
 
 ;; Get temperature log
-(define-read-only (get-temperature-log (product-id uint) (log-id uint))
-  (map-get? temperature-logs { product-id: product-id, log-id: log-id })
+(define-read-only (get-temperature-log
+    (product-id uint)
+    (log-id uint)
+  )
+  (map-get? temperature-logs {
+    product-id: product-id,
+    log-id: log-id,
+  })
 )
 
 ;; Get quality incident
@@ -565,25 +546,25 @@
 ;; Get movement status name
 (define-read-only (get-movement-status-name (status uint))
   (if (is-eq status STATUS_PICKED_UP)
-      "PICKED_UP"
-      (if (is-eq status STATUS_IN_TRANSIT)
-          "IN_TRANSIT"
-          (if (is-eq status STATUS_ARRIVED)
-              "ARRIVED"
-              (if (is-eq status STATUS_DELIVERED)
-                  "DELIVERED"
-                  (if (is-eq status STATUS_DELAYED)
-                      "DELAYED"
-                      (if (is-eq status STATUS_DAMAGED)
-                          "DAMAGED"
-                          (if (is-eq status STATUS_LOST)
-                              "LOST"
-                              "UNKNOWN"
-                          )
-                      )
-                  )
+    "PICKED_UP"
+    (if (is-eq status STATUS_IN_TRANSIT)
+      "IN_TRANSIT"
+      (if (is-eq status STATUS_ARRIVED)
+        "ARRIVED"
+        (if (is-eq status STATUS_DELIVERED)
+          "DELIVERED"
+          (if (is-eq status STATUS_DELAYED)
+            "DELAYED"
+            (if (is-eq status STATUS_DAMAGED)
+              "DAMAGED"
+              (if (is-eq status STATUS_LOST)
+                "LOST"
+                "UNKNOWN"
               )
+            )
           )
+        )
       )
+    )
   )
 )

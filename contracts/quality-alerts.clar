@@ -63,7 +63,7 @@
     resolved-by: (optional principal),
     auto-generated: bool,
     escalation-count: uint,
-    notification-sent: bool
+    notification-sent: bool,
   }
 )
 
@@ -82,7 +82,7 @@
     notification-enabled: bool,
     created-by: principal,
     created-at: uint,
-    active: bool
+    active: bool,
   }
 )
 
@@ -97,7 +97,7 @@
     contact-method: (string-ascii 50),
     contact-details: (string-ascii 100),
     active: bool,
-    subscribed-at: uint
+    subscribed-at: uint,
   }
 )
 
@@ -111,7 +111,7 @@
     quality-alerts: uint,
     critical-alerts: uint,
     resolved-alerts: uint,
-    average-resolution-time: uint
+    average-resolution-time: uint,
   }
 )
 
@@ -124,7 +124,7 @@
     active-medium: uint,
     active-low: uint,
     total-unacknowledged: uint,
-    last-updated: uint
+    last-updated: uint,
   }
 )
 
@@ -135,7 +135,7 @@
     escalation-level: uint,
     next-escalation-time: uint,
     escalated-to: (list 5 principal),
-    escalation-history: (string-ascii 200)
+    escalation-history: (string-ascii 200),
   }
 )
 
@@ -148,14 +148,18 @@
 
 ;; Validate alert type
 (define-private (is-valid-alert-type (alert-type uint))
-  (and (>= alert-type ALERT_TYPE_TEMPERATURE)
-       (<= alert-type ALERT_TYPE_COMPLIANCE))
+  (and
+    (>= alert-type ALERT_TYPE_TEMPERATURE)
+    (<= alert-type ALERT_TYPE_COMPLIANCE)
+  )
 )
 
 ;; Validate priority level
 (define-private (is-valid-priority (priority uint))
-  (and (>= priority PRIORITY_LOW)
-       (<= priority PRIORITY_EMERGENCY))
+  (and
+    (>= priority PRIORITY_LOW)
+    (<= priority PRIORITY_EMERGENCY)
+  )
 )
 
 ;; Check if alert exists
@@ -174,39 +178,36 @@
 )
 
 ;; Calculate priority based on severity and type
-(define-private (calculate-alert-priority (alert-type uint) (severity-value int))
+(define-private (calculate-alert-priority
+    (alert-type uint)
+    (severity-value int)
+  )
   (if (is-eq alert-type ALERT_TYPE_CONTAMINATION)
-      PRIORITY_EMERGENCY
-      (if (is-eq alert-type ALERT_TYPE_RECALL)
-          PRIORITY_CRITICAL
-          (if (> severity-value 100)
-              PRIORITY_HIGH
-              (if (> severity-value 50)
-                  PRIORITY_MEDIUM
-                  PRIORITY_LOW
-              )
-          )
+    PRIORITY_EMERGENCY
+    (if (is-eq alert-type ALERT_TYPE_RECALL)
+      PRIORITY_CRITICAL
+      (if (> severity-value 100)
+        PRIORITY_HIGH
+        (if (> severity-value 50)
+          PRIORITY_MEDIUM
+          PRIORITY_LOW
+        )
       )
+    )
   )
 )
 
 ;; Update dashboard statistics
 (define-private (update-dashboard-stats)
-  (let
-    (
-      (current-time (get-current-timestamp))
-    )
-    (map-set alert-dashboard
-      { dashboard-key: "main" }
-      {
-        active-critical: (var-get total-active-alerts),
-        active-high: u0,
-        active-medium: u0,
-        active-low: u0,
-        total-unacknowledged: (var-get total-active-alerts),
-        last-updated: current-time
-      }
-    )
+  (let ((current-time (get-current-timestamp)))
+    (map-set alert-dashboard { dashboard-key: "main" } {
+      active-critical: (var-get total-active-alerts),
+      active-high: u0,
+      active-medium: u0,
+      active-low: u0,
+      total-unacknowledged: (var-get total-active-alerts),
+      last-updated: current-time,
+    })
   )
 )
 
@@ -216,17 +217,14 @@
 (define-public (initialize)
   (begin
     (asserts! (is-contract-owner) ERR_UNAUTHORIZED)
-    (map-set alert-dashboard
-      { dashboard-key: "main" }
-      {
-        active-critical: u0,
-        active-high: u0,
-        active-medium: u0,
-        active-low: u0,
-        total-unacknowledged: u0,
-        last-updated: (get-current-timestamp)
-      }
-    )
+    (map-set alert-dashboard { dashboard-key: "main" } {
+      active-critical: u0,
+      active-high: u0,
+      active-medium: u0,
+      active-low: u0,
+      total-unacknowledged: u0,
+      last-updated: (get-current-timestamp),
+    })
     (ok true)
   )
 )
@@ -242,8 +240,7 @@
     (auto-escalate bool)
     (escalation-time uint)
   )
-  (let
-    (
+  (let (
       (threshold-id (var-get next-threshold-id))
       (current-time (get-current-timestamp))
     )
@@ -252,25 +249,22 @@
       (asserts! (is-valid-alert-type alert-type) ERR_INVALID_ALERT_TYPE)
       (asserts! (is-valid-priority priority-level) ERR_INVALID_PRIORITY)
       (asserts! (> (len product-category) u0) ERR_INVALID_INPUT)
-      
-      (map-set alert-thresholds
-        { threshold-id: threshold-id }
-        {
-          alert-type: alert-type,
-          product-category: product-category,
-          min-threshold: min-threshold,
-          max-threshold: max-threshold,
-          time-threshold: time-threshold,
-          priority-level: priority-level,
-          auto-escalate: auto-escalate,
-          escalation-time: escalation-time,
-          notification-enabled: true,
-          created-by: tx-sender,
-          created-at: current-time,
-          active: true
-        }
-      )
-      
+
+      (map-set alert-thresholds { threshold-id: threshold-id } {
+        alert-type: alert-type,
+        product-category: product-category,
+        min-threshold: min-threshold,
+        max-threshold: max-threshold,
+        time-threshold: time-threshold,
+        priority-level: priority-level,
+        auto-escalate: auto-escalate,
+        escalation-time: escalation-time,
+        notification-enabled: true,
+        created-by: tx-sender,
+        created-at: current-time,
+        active: true,
+      })
+
       (var-set next-threshold-id (+ threshold-id u1))
       (ok threshold-id)
     )
@@ -285,8 +279,7 @@
     (contact-method (string-ascii 50))
     (contact-details (string-ascii 100))
   )
-  (let
-    (
+  (let (
       (subscriber-id (var-get next-subscriber-id))
       (current-time (get-current-timestamp))
     )
@@ -294,21 +287,18 @@
       (asserts! (> (len subscriber-name) u0) ERR_INVALID_INPUT)
       (asserts! (> (len contact-details) u0) ERR_INVALID_INPUT)
       (asserts! (is-valid-priority priority-filter) ERR_INVALID_PRIORITY)
-      
-      (map-set alert-subscribers
-        { subscriber-id: subscriber-id }
-        {
-          subscriber-address: tx-sender,
-          subscriber-name: subscriber-name,
-          notification-types: notification-types,
-          priority-filter: priority-filter,
-          contact-method: contact-method,
-          contact-details: contact-details,
-          active: true,
-          subscribed-at: current-time
-        }
-      )
-      
+
+      (map-set alert-subscribers { subscriber-id: subscriber-id } {
+        subscriber-address: tx-sender,
+        subscriber-name: subscriber-name,
+        notification-types: notification-types,
+        priority-filter: priority-filter,
+        contact-method: contact-method,
+        contact-details: contact-details,
+        active: true,
+        subscribed-at: current-time,
+      })
+
       (var-set next-subscriber-id (+ subscriber-id u1))
       (ok subscriber-id)
     )
@@ -325,8 +315,7 @@
     (threshold-value int)
     (location-id uint)
   )
-  (let
-    (
+  (let (
       (alert-id (var-get next-alert-id))
       (current-time (get-current-timestamp))
       (calculated-priority (calculate-alert-priority alert-type triggered-value))
@@ -336,45 +325,39 @@
       (asserts! (is-valid-alert-type alert-type) ERR_INVALID_ALERT_TYPE)
       (asserts! (> (len title) u0) ERR_INVALID_INPUT)
       (asserts! (> (len description) u0) ERR_INVALID_INPUT)
-      
-      (map-set quality-alerts
-        { alert-id: alert-id }
-        {
-          product-id: product-id,
-          alert-type: alert-type,
-          priority: calculated-priority,
-          status: STATUS_ACTIVE,
-          title: title,
-          description: description,
-          triggered-value: triggered-value,
-          threshold-value: threshold-value,
-          location-id: location-id,
-          triggered-by: tx-sender,
-          created-at: current-time,
-          acknowledged-at: none,
-          acknowledged-by: none,
-          resolved-at: none,
-          resolved-by: none,
-          auto-generated: false,
-          escalation-count: u0,
-          notification-sent: false
-        }
-      )
-      
+
+      (map-set quality-alerts { alert-id: alert-id } {
+        product-id: product-id,
+        alert-type: alert-type,
+        priority: calculated-priority,
+        status: STATUS_ACTIVE,
+        title: title,
+        description: description,
+        triggered-value: triggered-value,
+        threshold-value: threshold-value,
+        location-id: location-id,
+        triggered-by: tx-sender,
+        created-at: current-time,
+        acknowledged-at: none,
+        acknowledged-by: none,
+        resolved-at: none,
+        resolved-by: none,
+        auto-generated: false,
+        escalation-count: u0,
+        notification-sent: false,
+      })
+
       ;; Set up escalation if priority is critical or emergency
       (if (>= calculated-priority PRIORITY_CRITICAL)
-          (map-set escalation-queue
-            { alert-id: alert-id }
-            {
-              escalation-level: u1,
-              next-escalation-time: (+ current-time u10), ;; 10 blocks for emergency escalation
-              escalated-to: (list),
-              escalation-history: "Created with high priority"
-            }
-          )
-          true
+        (map-set escalation-queue { alert-id: alert-id } {
+          escalation-level: u1,
+          next-escalation-time: (+ current-time u10), ;; 10 blocks for emergency escalation
+          escalated-to: (list),
+          escalation-history: "Created with high priority",
+        })
+        true
       )
-      
+
       (var-set next-alert-id (+ alert-id u1))
       (var-set total-alerts (+ (var-get total-alerts) u1))
       (var-set total-active-alerts (+ (var-get total-active-alerts) u1))
@@ -386,29 +369,25 @@
 
 ;; Acknowledge an alert
 (define-public (acknowledge-alert (alert-id uint))
-  (let
-    (
-      (current-time (get-current-timestamp))
-    )
+  (let ((current-time (get-current-timestamp)))
     (begin
       (asserts! (alert-exists alert-id) ERR_ALERT_NOT_FOUND)
-      
+
       (match (map-get? quality-alerts { alert-id: alert-id })
         alert-data (begin
-                     (asserts! (is-eq (get status alert-data) STATUS_ACTIVE) ERR_INVALID_INPUT)
-                     
-                     (map-set quality-alerts
-                       { alert-id: alert-id }
-                       (merge alert-data 
-                         { 
-                           status: STATUS_ACKNOWLEDGED,
-                           acknowledged-at: (some current-time),
-                           acknowledged-by: (some tx-sender)
-                         }
-                       )
-                     )
-                     (ok true)
-                   )
+          (asserts! (is-eq (get status alert-data) STATUS_ACTIVE)
+            ERR_INVALID_INPUT
+          )
+
+          (map-set quality-alerts { alert-id: alert-id }
+            (merge alert-data {
+              status: STATUS_ACKNOWLEDGED,
+              acknowledged-at: (some current-time),
+              acknowledged-by: (some tx-sender),
+            })
+          )
+          (ok true)
+        )
         ERR_ALERT_NOT_FOUND
       )
     )
@@ -417,34 +396,33 @@
 
 ;; Resolve an alert
 (define-public (resolve-alert (alert-id uint))
-  (let
-    (
-      (current-time (get-current-timestamp))
-    )
+  (let ((current-time (get-current-timestamp)))
     (begin
       (asserts! (alert-exists alert-id) ERR_ALERT_NOT_FOUND)
-      
+
       (match (map-get? quality-alerts { alert-id: alert-id })
         alert-data (begin
-                     (asserts! (or (is-eq (get status alert-data) STATUS_ACTIVE)
-                                   (is-eq (get status alert-data) STATUS_ACKNOWLEDGED)) ERR_INVALID_INPUT)
-                     
-                     (map-set quality-alerts
-                       { alert-id: alert-id }
-                       (merge alert-data 
-                         { 
-                           status: STATUS_RESOLVED,
-                           resolved-at: (some current-time),
-                           resolved-by: (some tx-sender)
-                         }
-                       )
-                     )
-                     
-                     ;; Decrease active alerts count
-                     (var-set total-active-alerts (- (var-get total-active-alerts) u1))
-                     (update-dashboard-stats)
-                     (ok true)
-                   )
+          (asserts!
+            (or
+              (is-eq (get status alert-data) STATUS_ACTIVE)
+              (is-eq (get status alert-data) STATUS_ACKNOWLEDGED)
+            )
+            ERR_INVALID_INPUT
+          )
+
+          (map-set quality-alerts { alert-id: alert-id }
+            (merge alert-data {
+              status: STATUS_RESOLVED,
+              resolved-at: (some current-time),
+              resolved-by: (some tx-sender),
+            })
+          )
+
+          ;; Decrease active alerts count
+          (var-set total-active-alerts (- (var-get total-active-alerts) u1))
+          (update-dashboard-stats)
+          (ok true)
+        )
         ERR_ALERT_NOT_FOUND
       )
     )
@@ -458,39 +436,38 @@
     (threshold-temp int)
     (location-id uint)
   )
-  (let
-    (
+  (let (
       (alert-id (var-get next-alert-id))
       (current-time (get-current-timestamp))
-      (priority-level (if (> (- current-temp threshold-temp) 10) PRIORITY_CRITICAL PRIORITY_HIGH))
+      (priority-level (if (> (- current-temp threshold-temp) 10)
+        PRIORITY_CRITICAL
+        PRIORITY_HIGH
+      ))
     )
     (begin
       (asserts! (var-get alert-system-active) ERR_UNAUTHORIZED)
-      
-      (map-set quality-alerts
-        { alert-id: alert-id }
-        {
-          product-id: product-id,
-          alert-type: ALERT_TYPE_TEMPERATURE,
-          priority: priority-level,
-          status: STATUS_ACTIVE,
-          title: "Temperature Threshold Exceeded",
-          description: "Product temperature exceeded safe storage limits",
-          triggered-value: current-temp,
-          threshold-value: threshold-temp,
-          location-id: location-id,
-          triggered-by: tx-sender,
-          created-at: current-time,
-          acknowledged-at: none,
-          acknowledged-by: none,
-          resolved-at: none,
-          resolved-by: none,
-          auto-generated: true,
-          escalation-count: u0,
-          notification-sent: false
-        }
-      )
-      
+
+      (map-set quality-alerts { alert-id: alert-id } {
+        product-id: product-id,
+        alert-type: ALERT_TYPE_TEMPERATURE,
+        priority: priority-level,
+        status: STATUS_ACTIVE,
+        title: "Temperature Threshold Exceeded",
+        description: "Product temperature exceeded safe storage limits",
+        triggered-value: current-temp,
+        threshold-value: threshold-temp,
+        location-id: location-id,
+        triggered-by: tx-sender,
+        created-at: current-time,
+        acknowledged-at: none,
+        acknowledged-by: none,
+        resolved-at: none,
+        resolved-by: none,
+        auto-generated: true,
+        escalation-count: u0,
+        notification-sent: false,
+      })
+
       (var-set next-alert-id (+ alert-id u1))
       (var-set total-alerts (+ (var-get total-alerts) u1))
       (var-set total-active-alerts (+ (var-get total-active-alerts) u1))
@@ -570,59 +547,59 @@
 ;; Get alert type name
 (define-read-only (get-alert-type-name (alert-type uint))
   (if (is-eq alert-type ALERT_TYPE_TEMPERATURE)
-      "TEMPERATURE"
-      (if (is-eq alert-type ALERT_TYPE_EXPIRY)
-          "EXPIRY"
-          (if (is-eq alert-type ALERT_TYPE_QUALITY)
-              "QUALITY"
-              (if (is-eq alert-type ALERT_TYPE_CONTAMINATION)
-                  "CONTAMINATION"
-                  (if (is-eq alert-type ALERT_TYPE_RECALL)
-                      "RECALL"
-                      (if (is-eq alert-type ALERT_TYPE_COMPLIANCE)
-                          "COMPLIANCE"
-                          "UNKNOWN"
-                      )
-                  )
-              )
+    "TEMPERATURE"
+    (if (is-eq alert-type ALERT_TYPE_EXPIRY)
+      "EXPIRY"
+      (if (is-eq alert-type ALERT_TYPE_QUALITY)
+        "QUALITY"
+        (if (is-eq alert-type ALERT_TYPE_CONTAMINATION)
+          "CONTAMINATION"
+          (if (is-eq alert-type ALERT_TYPE_RECALL)
+            "RECALL"
+            (if (is-eq alert-type ALERT_TYPE_COMPLIANCE)
+              "COMPLIANCE"
+              "UNKNOWN"
+            )
           )
+        )
       )
+    )
   )
 )
 
 ;; Get priority level name
 (define-read-only (get-priority-name (priority uint))
   (if (is-eq priority PRIORITY_LOW)
-      "LOW"
-      (if (is-eq priority PRIORITY_MEDIUM)
-          "MEDIUM"
-          (if (is-eq priority PRIORITY_HIGH)
-              "HIGH"
-              (if (is-eq priority PRIORITY_CRITICAL)
-                  "CRITICAL"
-                  (if (is-eq priority PRIORITY_EMERGENCY)
-                      "EMERGENCY"
-                      "UNKNOWN"
-                  )
-              )
+    "LOW"
+    (if (is-eq priority PRIORITY_MEDIUM)
+      "MEDIUM"
+      (if (is-eq priority PRIORITY_HIGH)
+        "HIGH"
+        (if (is-eq priority PRIORITY_CRITICAL)
+          "CRITICAL"
+          (if (is-eq priority PRIORITY_EMERGENCY)
+            "EMERGENCY"
+            "UNKNOWN"
           )
+        )
       )
+    )
   )
 )
 
 ;; Get alert status name
 (define-read-only (get-status-name (status uint))
   (if (is-eq status STATUS_ACTIVE)
-      "ACTIVE"
-      (if (is-eq status STATUS_ACKNOWLEDGED)
-          "ACKNOWLEDGED"
-          (if (is-eq status STATUS_RESOLVED)
-              "RESOLVED"
-              (if (is-eq status STATUS_DISMISSED)
-                  "DISMISSED"
-                  "UNKNOWN"
-              )
-          )
+    "ACTIVE"
+    (if (is-eq status STATUS_ACKNOWLEDGED)
+      "ACKNOWLEDGED"
+      (if (is-eq status STATUS_RESOLVED)
+        "RESOLVED"
+        (if (is-eq status STATUS_DISMISSED)
+          "DISMISSED"
+          "UNKNOWN"
+        )
       )
+    )
   )
 )
